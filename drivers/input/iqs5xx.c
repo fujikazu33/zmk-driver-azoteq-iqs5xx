@@ -475,12 +475,12 @@ static void iqs5xx_work_handler(struct k_work *work) {
     }
 
     bool two_finger_swipe_handled =
-        iqs5xx_handle_two_finger_swipe(data, num_fingers, finger_x, finger_y);
+        !config->scroll && iqs5xx_handle_two_finger_swipe(data, num_fingers, finger_x, finger_y);
 
     bool tp_movement = (sys_info_1 & IQS5XX_TP_MOVEMENT) != 0;
     bool scroll = !two_finger_swipe_handled && ((gesture_events_1 & IQS5XX_SCROLL) != 0);
     bool zoom = !two_finger_swipe_handled && ((gesture_events_1 & IQS5XX_ZOOM) != 0);
-    if (!scroll) {
+    if (!scroll && (num_fingers != 2 || zoom || two_finger_swipe_handled)) {
         data->scroll_x_acc = 0;
         data->scroll_y_acc = 0;
     }
@@ -514,7 +514,7 @@ static void iqs5xx_work_handler(struct k_work *work) {
 
         k_work_schedule(&data->button_release_work, K_MSEC(100));
     } else if (scroll) {
-        int16_t scroll_div = 32;
+        int16_t scroll_div = 16;
 
         if (rel_x != 0) {
             if (!config->natural_scroll_x) {
